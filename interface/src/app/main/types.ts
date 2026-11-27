@@ -39,6 +39,13 @@ export interface Settings {
   eth_power: number;
   eth_phy_addr: number;
   eth_clock_mode: number;
+  eth_cs?: number;
+  eth_irq?: number;
+  eth_rst?: number;
+  eth_sck?: number;
+  eth_miso?: number;
+  eth_mosi?: number;
+  eth_spi_host?: number;
   platform: string;
   modbus_enabled: boolean;
   modbus_port: number;
@@ -329,6 +336,13 @@ export interface BoardProfile {
   eth_power: number;
   eth_phy_addr: number;
   eth_clock_mode: number;
+  eth_cs?: number;
+  eth_irq?: number;
+  eth_rst?: number;
+  eth_sck?: number;
+  eth_miso?: number;
+  eth_mosi?: number;
+  eth_spi_host?: number;
 }
 
 export interface APIcall {

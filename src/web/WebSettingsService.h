@@ -119,6 +119,13 @@ class WebSettings {
     int8_t  eth_power; // -1 means disabled
     uint8_t eth_phy_addr;
     uint8_t eth_clock_mode;
+    int8_t  eth_cs;       // W5500 Chip Select GPIO (-1 = not set)
+    int8_t  eth_irq;      // W5500 Interrupt GPIO (-1 = polling)
+    int8_t  eth_rst;      // W5500 Reset GPIO (-1 = not set)
+    int8_t  eth_sck;      // SPI SCK GPIO (-1 = host default)
+    int8_t  eth_miso;     // SPI MISO GPIO (-1 = host default)
+    int8_t  eth_mosi;     // SPI MOSI GPIO (-1 = host default)
+    uint8_t eth_spi_host; // 0 = SPI2_HOST, 1 = SPI3_HOST
 
     bool developer_mode; // developer mode
     bool disable_reset;  // disable reset

@@ -274,6 +274,13 @@ class Network {
     int8_t    eth_power_;
     uint8_t   eth_phy_addr_;
     uint8_t   eth_clock_mode_;
+    int8_t    eth_cs_;
+    int8_t    eth_irq_;
+    int8_t    eth_rst_;
+    int8_t    eth_sck_;
+    int8_t    eth_miso_;
+    int8_t    eth_mosi_;
+    uint8_t   eth_spi_host_;
     bool      eth_10mbit_;
 
     // AP settings

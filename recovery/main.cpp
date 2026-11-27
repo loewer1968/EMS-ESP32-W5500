@@ -78,6 +78,13 @@ struct Settings {
     int8_t                 eth_power      = -1;
     uint8_t                eth_phy_addr   = 0;
     uint8_t                eth_clock_mode = 0;
+    int8_t                 eth_cs         = -1;
+    int8_t                 eth_irq        = -1;
+    int8_t                 eth_rst        = -1;
+    int8_t                 eth_sck        = -1;
+    int8_t                 eth_miso       = -1;
+    int8_t                 eth_mosi       = -1;
+    uint8_t                eth_spi_host   = 0;
     bool                   disable_reset  = false; // factory reset is disabled in the EMS-ESP settings
     std::vector<AdminUser> admins;
 };
@@ -179,6 +186,13 @@ static void loadSettings() {
         settings.eth_power      = doc["eth_power"] | -1;
         settings.eth_phy_addr   = doc["eth_phy_addr"] | 0;
         settings.eth_clock_mode = doc["eth_clock_mode"] | 0;
+        settings.eth_cs         = doc["eth_cs"] | -1;
+        settings.eth_irq        = doc["eth_irq"] | -1;
+        settings.eth_rst        = doc["eth_rst"] | -1;
+        settings.eth_sck        = doc["eth_sck"] | -1;
+        settings.eth_miso       = doc["eth_miso"] | -1;
+        settings.eth_mosi       = doc["eth_mosi"] | -1;
+        settings.eth_spi_host   = doc["eth_spi_host"] | 0;
         settings.disable_reset  = doc["disable_reset"] | false;
     }
 
@@ -779,23 +793,9 @@ static void joinWiFi() {
 
 // same bring-up as Network::startEthernet() in src/core/network.cpp
 static bool startEthernet() {
-#if CONFIG_IDF_TARGET_ESP32
+#if (CONFIG_IDF_TARGET_ESP32 || CONFIG_IDF_TARGET_ESP32S3 || CONFIG_IDF_TARGET_ESP32C3 || CONFIG_IDF_TARGET_ESP32S2)
     if (settings.phy_type == 0) {
         return false;
-    }
-    const auto clock = static_cast<eth_clock_mode_t>(settings.eth_clock_mode);
-    if (ESP.getPsramSize() && (clock == ETH_CLOCK_GPIO16_OUT || clock == ETH_CLOCK_GPIO17_OUT)) {
-        LOG("Ethernet clock mode %d conflicts with PSRAM, Ethernet disabled", settings.eth_clock_mode);
-        eth_state = "disabled";
-        return false;
-    }
-
-    // reset the PHY, it doesn't always start after a warm boot
-    if (settings.eth_power != -1) {
-        pinMode(settings.eth_power, OUTPUT);
-        digitalWrite(settings.eth_power, LOW);
-        delay(500);
-        digitalWrite(settings.eth_power, HIGH);
     }
 
     if (settings.eth_10mbit) {
@@ -804,8 +804,46 @@ static bool startEthernet() {
         ETH.setFullDuplex(false);
     }
 
-    const eth_phy_type_t type = settings.phy_type == 1 ? ETH_PHY_LAN8720 : settings.phy_type == 2 ? ETH_PHY_TLK110 : ETH_PHY_RTL8201;
-    if (!ETH.begin(type, settings.eth_phy_addr, 23, 18, settings.eth_power, clock)) {
+    bool eth_ok = false;
+    if (settings.phy_type == 4) { // PHY_TYPE_W5500
+        if (settings.eth_rst >= 0) {
+            pinMode(settings.eth_rst, OUTPUT);
+            digitalWrite(settings.eth_rst, LOW);
+            delay(50);
+            digitalWrite(settings.eth_rst, HIGH);
+            delay(100);
+        }
+
+        if (settings.eth_irq < 0) {
+            ETH.setPollPeriod(10);
+        }
+
+        spi_host_device_t host = settings.eth_spi_host == 1 ? SPI3_HOST : SPI2_HOST;
+        int32_t phy_addr = settings.eth_phy_addr > 0 ? settings.eth_phy_addr : 1;
+        eth_ok = ETH.begin(ETH_PHY_W5500, phy_addr, settings.eth_cs, settings.eth_irq, settings.eth_rst, host, settings.eth_sck, settings.eth_miso, settings.eth_mosi);
+    } else {
+#if CONFIG_IDF_TARGET_ESP32
+        const auto clock = static_cast<eth_clock_mode_t>(settings.eth_clock_mode);
+        if (ESP.getPsramSize() && (clock == ETH_CLOCK_GPIO16_OUT || clock == ETH_CLOCK_GPIO17_OUT)) {
+            LOG("Ethernet clock mode %d conflicts with PSRAM, Ethernet disabled", settings.eth_clock_mode);
+            eth_state = "disabled";
+            return false;
+        }
+
+        // reset the PHY, it doesn't always start after a warm boot
+        if (settings.eth_power != -1) {
+            pinMode(settings.eth_power, OUTPUT);
+            digitalWrite(settings.eth_power, LOW);
+            delay(500);
+            digitalWrite(settings.eth_power, HIGH);
+        }
+
+        const eth_phy_type_t type = settings.phy_type == 1 ? ETH_PHY_LAN8720 : settings.phy_type == 2 ? ETH_PHY_TLK110 : ETH_PHY_RTL8201;
+        eth_ok = ETH.begin(type, settings.eth_phy_addr, 23, 18, settings.eth_power, clock);
+#endif
+    }
+
+    if (!eth_ok) {
         LOG("Ethernet failed to start, no PHY found");
         eth_state = "failed";
         return false;
@@ -822,7 +860,7 @@ static bool startEthernet() {
 }
 
 static bool ethConnected() {
-#if CONFIG_IDF_TARGET_ESP32
+#if (CONFIG_IDF_TARGET_ESP32 || CONFIG_IDF_TARGET_ESP32S3 || CONFIG_IDF_TARGET_ESP32C3 || CONFIG_IDF_TARGET_ESP32S2)
     return strcmp(eth_state, "started") == 0 && ETH.hasIP();
 #else
     return false;

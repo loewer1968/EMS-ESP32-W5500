@@ -120,6 +120,27 @@ const HelpComponent = () => {
 
   return (
     <SectionContent>
+      <Box
+        sx={{
+          mb: 2,
+          p: 2,
+          border: '2px solid #d32f2f',
+          backgroundColor: '#ffebee',
+          borderRadius: 2,
+          color: '#d32f2f'
+        }}
+      >
+        <Typography variant="subtitle1" sx={{ fontWeight: 'bold', mb: 0.5, color: '#d32f2f' }}>
+          ⚠️ W5500 SPI Ethernet: Experimenteller Support (KI / Gemini)
+        </Typography>
+        <Typography variant="body2" sx={{ fontWeight: 'bold', color: '#b71c1c' }}>
+          In diesem Fork wurde die W5500 SPI-Ethernet-Unterstützung mittels KI (Gemini) implementiert und aktiviert.
+          Die Verwendung erfolgt ausdrücklich <u>auf eigenes Risiko</u>!
+        </Typography>
+        <Typography variant="body2" sx={{ fontWeight: 'bold', color: '#b71c1c', mt: 0.5 }}>
+          In this fork, W5500 SPI Ethernet support was enabled using AI (Gemini). Use strictly <u>at your own risk</u>!
+        </Typography>
+      </Box>
       {customSupport.html && (
         <Stack
           direction="row"

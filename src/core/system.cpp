@@ -3067,7 +3067,15 @@ bool System::command_info(const char * value, const int8_t id, JsonObject output
 
         if (settings.board_profile == "CUSTOM") {
             node["phyType"] = settings.phy_type;
-            if (settings.phy_type != PHY_type::PHY_TYPE_NONE) {
+            if (settings.phy_type == PHY_type::PHY_TYPE_W5500) {
+                node["ethCS"]      = settings.eth_cs;
+                node["ethIRQ"]     = settings.eth_irq;
+                node["ethRST"]     = settings.eth_rst;
+                node["ethSCK"]     = settings.eth_sck;
+                node["ethMISO"]    = settings.eth_miso;
+                node["ethMOSI"]    = settings.eth_mosi;
+                node["ethSPIHost"] = settings.eth_spi_host;
+            } else if (settings.phy_type != PHY_type::PHY_TYPE_NONE) {
                 node["ethPower"]      = settings.eth_power;
                 node["ethPhyAddr"]    = settings.eth_phy_addr;
                 node["ethClockMmode"] = settings.eth_clock_mode;
@@ -3264,6 +3272,16 @@ bool System::load_board_profile(std::vector<int8_t> & data, const std::string & 
     } else if (board_profile == "S32S3") {
         data                = {2, 18, 5, 17, 0, PHY_type::PHY_TYPE_NONE, 0, 0, 0, 0}; // BBQKees Gateway S3
         valid_system_gpios_ = {0, 2, 5, 17, 18};
+    } else if (board_profile == "W5500") {
+        // ESP32 with W5500 SPI Ethernet (HSPI by default)
+        // led=2, dallas=0, rx=16, tx=17, button=0, phy=W5500, pwr=-1, addr=1, clk=0, ledtype=0, cs=15, irq=-1, rst=-1, sck=14, miso=12, mosi=13, host=0
+        data                = {2, 0, 16, 17, 0, PHY_type::PHY_TYPE_W5500, -1, 1, 0, 0, 15, -1, -1, 14, 12, 13, 0};
+        valid_system_gpios_ = {0, 2, 4, 12, 13, 14, 15, 16, 17, 21, 22, 25, 26, 27, 32, 33, 34, 35, 36, 39};
+    } else if (board_profile == "S3W5500") {
+        // ESP32-S3 with W5500 SPI Ethernet
+        // led=2, dallas=18, rx=5, tx=17, button=0, phy=W5500, pwr=-1, addr=1, clk=0, ledtype=0, cs=10, irq=-1, rst=-1, sck=12, miso=13, mosi=11, host=0
+        data                = {2, 18, 5, 17, 0, PHY_type::PHY_TYPE_W5500, -1, 1, 0, 0, 10, -1, -1, 12, 13, 11, 0};
+        valid_system_gpios_ = {0, 2, 5, 10, 11, 12, 13, 17, 18};
     } else {
         return false; // unknown, return false
     }

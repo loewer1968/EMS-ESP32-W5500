@@ -58,6 +58,13 @@ let settings = {
   eth_power: 15,
   eth_phy_addr: 0,
   eth_clock_mode: 1,
+  eth_cs: 15,
+  eth_irq: -1,
+  eth_rst: -1,
+  eth_sck: 14,
+  eth_miso: 12,
+  eth_mosi: 13,
+  eth_spi_host: 0,
   led_type: 0,
   platform: 'ESP32',
   modbus_enabled: false,
@@ -5470,6 +5477,44 @@ router
       data.eth_power = 0;
       data.eth_phy_addr = 0;
       data.eth_clock_mode = 0;
+      data.led_type = 0;
+    } else if (board_profile == 'W5500') {
+      // ESP32 with W5500
+      data.led_gpio = 2;
+      data.dallas_gpio = 0;
+      data.rx_gpio = 16;
+      data.tx_gpio = 17;
+      data.pbutton_gpio = 0;
+      data.phy_type = 4;
+      data.eth_power = -1;
+      data.eth_phy_addr = 1;
+      data.eth_clock_mode = 0;
+      data.eth_cs = 15;
+      data.eth_irq = -1;
+      data.eth_rst = -1;
+      data.eth_sck = 14;
+      data.eth_miso = 12;
+      data.eth_mosi = 13;
+      data.eth_spi_host = 0;
+      data.led_type = 0;
+    } else if (board_profile == 'S3W5500') {
+      // ESP32-S3 with W5500
+      data.led_gpio = 2;
+      data.dallas_gpio = 18;
+      data.rx_gpio = 5;
+      data.tx_gpio = 17;
+      data.pbutton_gpio = 0;
+      data.phy_type = 4;
+      data.eth_power = -1;
+      data.eth_phy_addr = 1;
+      data.eth_clock_mode = 0;
+      data.eth_cs = 10;
+      data.eth_irq = -1;
+      data.eth_rst = -1;
+      data.eth_sck = 12;
+      data.eth_miso = 13;
+      data.eth_mosi = 11;
+      data.eth_spi_host = 0;
       data.led_type = 0;
     }
 

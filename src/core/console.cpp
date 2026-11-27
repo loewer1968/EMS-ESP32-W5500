@@ -304,7 +304,7 @@ static void setup_commands(std::shared_ptr<Commands> const & commands) {
                               std::string         board_profile = Helpers::toUpper(arguments.front());
                               if (!EMSESP::system_.load_board_profile(data, board_profile)) {
                                   shell.println("Invalid board profile (S32, E32, E32V2, E32V2_2, MH-ET, NODEMCU, LOLIN, OLIMEX, OLIMEXPOE, OLIMEXPOEW, "
-                                                "C3MINI, S2MINI, S3MINI, S32S3, CUSTOM)");
+                                                "C3MINI, S2MINI, S3MINI, S32S3, W5500, S3W5500, CUSTOM)");
                                   return;
                               }
 
@@ -319,6 +319,15 @@ static void setup_commands(std::shared_ptr<Commands> const & commands) {
                                   settings.eth_power      = data[6]; // can be -1
                                   settings.eth_phy_addr   = data[7];
                                   settings.eth_clock_mode = data[8];
+                                  if (data.size() > 10) {
+                                      settings.eth_cs       = data[10];
+                                      settings.eth_irq      = data[11];
+                                      settings.eth_rst      = data[12];
+                                      settings.eth_sck      = data[13];
+                                      settings.eth_miso     = data[14];
+                                      settings.eth_mosi     = data[15];
+                                      settings.eth_spi_host = data.size() > 16 ? data[16] : 0;
+                                  }
                                   return StateUpdateResult::CHANGED;
                               });
                               shell.printfln("Set board profile to %s. Restarting...", board_profile.c_str());

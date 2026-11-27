@@ -171,6 +171,34 @@
 #define EMSESP_DEFAULT_PHY_TYPE 0 // No Ethernet, just Wifi. PHY_type::PHY_TYPE_NONE,
 #endif
 
+#ifndef EMSESP_DEFAULT_ETH_CS
+#define EMSESP_DEFAULT_ETH_CS 5 // W5500 Chip Select GPIO
+#endif
+
+#ifndef EMSESP_DEFAULT_ETH_IRQ
+#define EMSESP_DEFAULT_ETH_IRQ -1 // W5500 Interrupt GPIO (-1 = polling)
+#endif
+
+#ifndef EMSESP_DEFAULT_ETH_RST
+#define EMSESP_DEFAULT_ETH_RST -1 // W5500 Reset GPIO (-1 = unused)
+#endif
+
+#ifndef EMSESP_DEFAULT_ETH_SCK
+#define EMSESP_DEFAULT_ETH_SCK -1 // SPI SCK GPIO (-1 = host default)
+#endif
+
+#ifndef EMSESP_DEFAULT_ETH_MISO
+#define EMSESP_DEFAULT_ETH_MISO -1 // SPI MISO GPIO (-1 = host default)
+#endif
+
+#ifndef EMSESP_DEFAULT_ETH_MOSI
+#define EMSESP_DEFAULT_ETH_MOSI -1 // SPI MOSI GPIO (-1 = host default)
+#endif
+
+#ifndef EMSESP_DEFAULT_ETH_SPI_HOST
+#define EMSESP_DEFAULT_ETH_SPI_HOST 0 // 0 = SPI2_HOST (HSPI/FSPI), 1 = SPI3_HOST (VSPI)
+#endif
+
 // MQTT
 
 #ifndef EMSESP_DEFAULT_BOOL_FORMAT

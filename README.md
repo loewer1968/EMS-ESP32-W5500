@@ -6,7 +6,28 @@
   </p>
 </div>
 
-<h1 align="center">EMS-ESP</h1>
+<h1 align="center">EMS-ESP (Fork mit W5500 SPI-Ethernet-Unterstützung)</h1>
+
+<div align="center">
+  <table style="border: 2px solid #ff0000; background-color: #fff0f0; border-radius: 8px; margin: 15px auto; width: 90%;">
+    <tr>
+      <td align="center" style="padding: 16px;">
+        <h2 style="color: #ff0000; font-weight: 900; margin: 0 0 10px 0;">
+          ⚠️ WICHTIGER HINWEIS / IMPORTANT NOTICE ⚠️
+        </h2>
+        <p style="color: #cc0000; font-weight: bold; font-size: 1.15em; line-height: 1.5; margin: 0 0 10px 0;">
+          In diesem Fork wurde die Unterstützung für den <strong>WIZnet W5500 SPI-Ethernet-Controller</strong> mittels <strong>KI (Gemini)</strong> aktiviert und implementiert.<br/>
+          Die Nutzung dieser W5500-Funktionalität erfolgt ausdrücklich <strong>AUF EIGENES RISIKO!</strong>
+        </p>
+        <hr style="border: 1px solid #ff9999; margin: 10px 0;" />
+        <p style="color: #cc0000; font-weight: bold; font-size: 1.05em; line-height: 1.5; margin: 0;">
+          In this fork, support for the <strong>WIZnet W5500 SPI Ethernet controller</strong> was enabled and implemented using <strong>AI (Gemini)</strong>.<br/>
+          Usage of this W5500 feature is strictly <strong>AT YOUR OWN RISK!</strong>
+        </p>
+      </td>
+    </tr>
+  </table>
+</div>
 
 <p align="center">
   <a href="https://emsesp.org">

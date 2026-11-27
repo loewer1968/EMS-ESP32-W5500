@@ -62,6 +62,13 @@ void Network::begin() {
         eth_power_      = settings.eth_power;
         eth_phy_addr_   = settings.eth_phy_addr;
         eth_clock_mode_ = settings.eth_clock_mode;
+        eth_cs_         = settings.eth_cs;
+        eth_irq_        = settings.eth_irq;
+        eth_rst_        = settings.eth_rst;
+        eth_sck_        = settings.eth_sck;
+        eth_miso_       = settings.eth_miso;
+        eth_mosi_       = settings.eth_mosi;
+        eth_spi_host_   = settings.eth_spi_host;
     });
 
     // get Access Point settings
@@ -405,6 +412,9 @@ void Network::reconnect() {
 // a board that has both. Ethernet is skipped for the whole boot when this is the case
 bool Network::ethClockConflictsPsram() const {
 #if CONFIG_IDF_TARGET_ESP32 && !defined(EMSESP_STANDALONE)
+    if (phy_type_ == PHY_type::PHY_TYPE_W5500) {
+        return false;
+    }
     return ESP.getPsramSize() && ((eth_clock_mode_t)eth_clock_mode_ == ETH_CLOCK_GPIO16_OUT || (eth_clock_mode_t)eth_clock_mode_ == ETH_CLOCK_GPIO17_OUT);
 #else
     return false;
@@ -415,10 +425,16 @@ bool Network::ethClockConflictsPsram() const {
 // boards without an Ethernet PHY skip straight to WIFI; without a configured SSID, straight to AP
 // (unless AP provision mode is Never — then stay on WIFI and keep waiting)
 NetPhase Network::initialPhase() const {
+#if !defined(EMSESP_STANDALONE)
 #if CONFIG_IDF_TARGET_ESP32
     if (phy_type_ != PHY_type::PHY_TYPE_NONE && !ethClockConflictsPsram()) {
         return NetPhase::ETHERNET;
     }
+#elif CONFIG_IDF_TARGET_ESP32S3 || CONFIG_IDF_TARGET_ESP32C3 || CONFIG_IDF_TARGET_ESP32S2
+    if (phy_type_ == PHY_type::PHY_TYPE_W5500) {
+        return NetPhase::ETHERNET;
+    }
+#endif
 #endif
     if (!ssid_.isEmpty() || ap_provisionMode_ == AP_MODE_NEVER) {
         return NetPhase::WIFI;
@@ -789,7 +805,7 @@ void Network::startWIFI() {
 #endif
 }
 
-#if CONFIG_IDF_TARGET_ESP32 && !defined(EMSESP_STANDALONE)
+#if (CONFIG_IDF_TARGET_ESP32 || CONFIG_IDF_TARGET_ESP32S3 || CONFIG_IDF_TARGET_ESP32C3 || CONFIG_IDF_TARGET_ESP32S2) && !defined(EMSESP_STANDALONE)
 static char eth_hostname[33] = {0};
 static void ethApplyHostname(void * /*arg*/, esp_event_base_t /*base*/, int32_t /*event_id*/, void * /*event_data*/) {
     if (eth_hostname[0] != '\0' && ETH.netif() != nullptr) {
@@ -802,7 +818,7 @@ static void ethApplyHostname(void * /*arg*/, esp_event_base_t /*base*/, int32_t 
 // Brings up the ETH driver / netif exactly once. After ETH.begin() returns true the driver
 // continues to run autonomously (link negotiation, DHCP, etc)
 void Network::startEthernet() {
-#if CONFIG_IDF_TARGET_ESP32
+#if (CONFIG_IDF_TARGET_ESP32 || CONFIG_IDF_TARGET_ESP32S3 || CONFIG_IDF_TARGET_ESP32C3 || CONFIG_IDF_TARGET_ESP32S2) && !defined(EMSESP_STANDALONE)
     // only run during the ETHERNET phase; once we've given up on Ethernet, the driver is left
     // running in case the link comes up later, but we no longer try to (re)start it here
     if (phase_ != NetPhase::ETHERNET) {
@@ -813,8 +829,6 @@ void Network::startEthernet() {
     if (ethernet_started_ || ethernet_connect_pending_ || ethernet_connected()) {
         return;
     }
-
-#ifndef EMSESP_STANDALONE
 
     // no ethernet present
     if (phy_type_ == PHY_type::PHY_TYPE_NONE) {
@@ -832,28 +846,6 @@ void Network::startEthernet() {
     }
     */
 
-    // reset power and add a delay as ETH doesn't not always start up correctly after a warm boot
-    if (eth_power_ != -1) {
-        pinMode(eth_power_, OUTPUT);
-        digitalWrite(eth_power_, LOW);
-        delay(500);
-        digitalWrite(eth_power_, HIGH);
-    }
-
-    // mdc = 23 = Pin# of the I²C clock signal for the Ethernet PHY
-    // mdio = 18 = Pin# of the I²C IO signal for the Ethernet PHY
-    // phy_addr = I²C-address of Ethernet PHY (0 or 1 for LAN8720, 31 for TLK110)
-    // power = Pin# of the enable signal for the external crystal oscillator (-1 to disable for internal APLL source)
-    // type = Type of the Ethernet PHY (LAN8720 or TLK110)
-    // clock_mode =
-    //  ETH_CLOCK_GPIO0_IN   = 0  RMII clock input to GPIO0
-    //  ETH_CLOCK_GPIO0_OUT  = 1  RMII clock output from GPIO0
-    //  ETH_CLOCK_GPIO16_OUT = 2  RMII clock output from GPIO16
-    //  ETH_CLOCK_GPIO17_OUT = 3  RMII clock output from GPIO17, for 50hz inverted clock
-    eth_phy_type_t type = (phy_type_ == PHY_type::PHY_TYPE_LAN8720)  ? ETH_PHY_LAN8720
-                          : (phy_type_ == PHY_type::PHY_TYPE_TLK110) ? ETH_PHY_TLK110
-                                                                     : ETH_PHY_RTL8201; // Type of the Ethernet PHY (LAN8720 or TLK110)
-
     // must be in place before ETH.begin() so it beats the esp_netif glue to the START event
     strlcpy(eth_hostname, hostname_.c_str(), sizeof(eth_hostname));
     if (!eth_hostname_handler_registered_ && esp_event_handler_register(ETH_EVENT, ETHERNET_EVENT_START, ethApplyHostname, nullptr) == ESP_OK) {
@@ -867,8 +859,45 @@ void Network::startEthernet() {
         ETH.setFullDuplex(false);
     }
 
+    bool eth_ok = false;
+    if (phy_type_ == PHY_type::PHY_TYPE_W5500) {
+        // Hardware reset if configured
+        if (eth_rst_ >= 0) {
+            pinMode(eth_rst_, OUTPUT);
+            digitalWrite(eth_rst_, LOW);
+            delay(50);
+            digitalWrite(eth_rst_, HIGH);
+            delay(100);
+        }
+
+        // Set poll period if no IRQ pin is configured
+        if (eth_irq_ < 0) {
+            ETH.setPollPeriod(10);
+        }
+
+        spi_host_device_t host = (eth_spi_host_ == 1) ? SPI3_HOST : SPI2_HOST;
+        int32_t phy_addr = (eth_phy_addr_ > 0) ? eth_phy_addr_ : 1;
+        eth_ok = ETH.begin(ETH_PHY_W5500, phy_addr, eth_cs_, eth_irq_, eth_rst_, host, eth_sck_, eth_miso_, eth_mosi_);
+    } else {
+#if CONFIG_IDF_TARGET_ESP32
+        // reset power and add a delay as ETH doesn't not always start up correctly after a warm boot
+        if (eth_power_ != -1) {
+            pinMode(eth_power_, OUTPUT);
+            digitalWrite(eth_power_, LOW);
+            delay(500);
+            digitalWrite(eth_power_, HIGH);
+        }
+
+        eth_phy_type_t type = (phy_type_ == PHY_type::PHY_TYPE_LAN8720)  ? ETH_PHY_LAN8720
+                              : (phy_type_ == PHY_type::PHY_TYPE_TLK110) ? ETH_PHY_TLK110
+                                                                         : ETH_PHY_RTL8201;
+
+        eth_ok = ETH.begin(type, eth_phy_addr_, 23, 18, eth_power_, (eth_clock_mode_t)eth_clock_mode_);
+#endif
+    }
+
     // start the Eth module
-    if (ETH.begin(type, eth_phy_addr_, 23, 18, eth_power_, (eth_clock_mode_t)eth_clock_mode_)) {
+    if (eth_ok) {
         // LOG_DEBUG("Ethernet module found - initialising");
         ethernet_started_         = true;
         ethernet_init_failed_     = false;
@@ -904,13 +933,12 @@ void Network::startEthernet() {
         LOG_ERROR("Failed to start Ethernet");
     }
 #endif
-#endif
 }
 
 // Ethernet state as a printable string, for the console and the API
 // returns nullptr when this board has no Ethernet PHY configured, so callers can omit Ethernet completely
 const char * Network::ethernet_status() const {
-#if CONFIG_IDF_TARGET_ESP32 && !defined(EMSESP_STANDALONE)
+#if (CONFIG_IDF_TARGET_ESP32 || CONFIG_IDF_TARGET_ESP32S3 || CONFIG_IDF_TARGET_ESP32C3 || CONFIG_IDF_TARGET_ESP32S2) && !defined(EMSESP_STANDALONE)
     if (phy_type_ == PHY_type::PHY_TYPE_NONE) {
         return nullptr;
     }

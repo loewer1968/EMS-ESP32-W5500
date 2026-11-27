@@ -34,7 +34,7 @@ typedef enum {
     ETH_CLOCK_GPIO17_OUT = 3  /*!< RMII clock output from GPIO17 */
 } eth_clock_mode_t;
 
-typedef enum { ETH_PHY_LAN8720, ETH_PHY_TLK110, ETH_PHY_MAX } eth_phy_type_t;
+typedef enum { ETH_PHY_LAN8720, ETH_PHY_TLK110, ETH_PHY_RTL8201, ETH_PHY_W5500, ETH_PHY_MAX } eth_phy_type_t;
 
 typedef enum {
     ARDUINO_EVENT_WIFI_READY = 0,              /**< ESP32 WiFi ready */
@@ -182,6 +182,13 @@ class ETHClass {
     bool begin(uint8_t phy_addr, int power, int mdc, int mdio, eth_phy_type_t type, eth_clock_mode_t clock_mode) {
         return false;
     };
+    bool begin(eth_phy_type_t type, int32_t phy_addr, int mdc, int mdio, int power, eth_clock_mode_t clock_mode) {
+        return false;
+    };
+    bool begin(eth_phy_type_t type, int32_t phy_addr, int cs, int irq, int rst, int spi_host = 0, int sck = -1, int miso = -1, int mosi = -1, uint8_t spi_freq_mhz = 20) {
+        return false;
+    };
+    void setPollPeriod(uint32_t poll_period_ms) {};
 
     void setHostname(const char * s) {};
 

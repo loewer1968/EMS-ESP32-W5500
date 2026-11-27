@@ -79,6 +79,13 @@ void WebSettings::read(WebSettings & settings, JsonObject root) {
     root["eth_power"]             = settings.eth_power;
     root["eth_phy_addr"]          = settings.eth_phy_addr;
     root["eth_clock_mode"]        = settings.eth_clock_mode;
+    root["eth_cs"]                = settings.eth_cs;
+    root["eth_irq"]               = settings.eth_irq;
+    root["eth_rst"]               = settings.eth_rst;
+    root["eth_sck"]               = settings.eth_sck;
+    root["eth_miso"]              = settings.eth_miso;
+    root["eth_mosi"]              = settings.eth_mosi;
+    root["eth_spi_host"]          = settings.eth_spi_host;
     root["modbus_enabled"]        = settings.modbus_enabled;
     root["modbus_port"]           = settings.modbus_port;
     root["modbus_max_clients"]    = settings.modbus_max_clients;
@@ -121,6 +128,13 @@ StateUpdateResult WebSettings::update(JsonObject root, WebSettings & settings) {
     settings.eth_power      = root["eth_power"];
     settings.eth_phy_addr   = root["eth_phy_addr"];
     settings.eth_clock_mode = root["eth_clock_mode"];
+    settings.eth_cs         = root["eth_cs"] | EMSESP_DEFAULT_ETH_CS;
+    settings.eth_irq        = root["eth_irq"] | EMSESP_DEFAULT_ETH_IRQ;
+    settings.eth_rst        = root["eth_rst"] | EMSESP_DEFAULT_ETH_RST;
+    settings.eth_sck        = root["eth_sck"] | EMSESP_DEFAULT_ETH_SCK;
+    settings.eth_miso       = root["eth_miso"] | EMSESP_DEFAULT_ETH_MISO;
+    settings.eth_mosi       = root["eth_mosi"] | EMSESP_DEFAULT_ETH_MOSI;
+    settings.eth_spi_host   = root["eth_spi_host"] | EMSESP_DEFAULT_ETH_SPI_HOST;
     settings.led_type       = root["led_type"]; // 1 = RGB-LED
 
     reset_flags();
@@ -131,6 +145,26 @@ StateUpdateResult WebSettings::update(JsonObject root, WebSettings & settings) {
     EMSESP::system_.remove_gpio(original_settings.pbutton_gpio);
     EMSESP::system_.remove_optional_gpio(original_settings.rx_gpio);
     EMSESP::system_.remove_optional_gpio(original_settings.tx_gpio);
+    if (original_settings.phy_type == PHY_type::PHY_TYPE_W5500) {
+        if (original_settings.eth_cs != -1) {
+            EMSESP::system_.remove_optional_gpio(original_settings.eth_cs);
+        }
+        if (original_settings.eth_irq != -1) {
+            EMSESP::system_.remove_optional_gpio(original_settings.eth_irq);
+        }
+        if (original_settings.eth_rst != -1) {
+            EMSESP::system_.remove_optional_gpio(original_settings.eth_rst);
+        }
+        if (original_settings.eth_sck != -1) {
+            EMSESP::system_.remove_optional_gpio(original_settings.eth_sck);
+        }
+        if (original_settings.eth_miso != -1) {
+            EMSESP::system_.remove_optional_gpio(original_settings.eth_miso);
+        }
+        if (original_settings.eth_mosi != -1) {
+            EMSESP::system_.remove_optional_gpio(original_settings.eth_mosi);
+        }
+    }
 
     // see if the user has changed the board profile
     // this will set: led_gpio, dallas_gpio, rx_gpio, tx_gpio, pbutton_gpio, phy_type, eth_power, eth_phy_addr, eth_clock_mode, led_type
@@ -144,28 +178,57 @@ StateUpdateResult WebSettings::update(JsonObject root, WebSettings & settings) {
     check_flag(original_settings.phy_type, settings.phy_type, ChangeFlags::RESTART);
     // ETH has changed, so we need to check the ethernet pins. Only if ETH is being used.
     if (settings.phy_type != PHY_type::PHY_TYPE_NONE) {
-        check_flag(original_settings.eth_power, settings.eth_power, ChangeFlags::RESTART);
-        check_flag(original_settings.eth_clock_mode, settings.eth_clock_mode, ChangeFlags::RESTART);
-        if (settings.eth_power != -1) { // Ethernet Power -1 means disabled
-            EMSESP::system_.remove_gpio(settings.eth_power, true);
-        }
+        if (settings.phy_type == PHY_type::PHY_TYPE_W5500) {
+            check_flag(original_settings.eth_cs, settings.eth_cs, ChangeFlags::RESTART);
+            check_flag(original_settings.eth_irq, settings.eth_irq, ChangeFlags::RESTART);
+            check_flag(original_settings.eth_rst, settings.eth_rst, ChangeFlags::RESTART);
+            check_flag(original_settings.eth_sck, settings.eth_sck, ChangeFlags::RESTART);
+            check_flag(original_settings.eth_miso, settings.eth_miso, ChangeFlags::RESTART);
+            check_flag(original_settings.eth_mosi, settings.eth_mosi, ChangeFlags::RESTART);
+            check_flag(original_settings.eth_spi_host, settings.eth_spi_host, ChangeFlags::RESTART);
 
-        // remove the ethernet pins from valid list, regardless of whether the GPIOs are valid or not
-        EMSESP::system_.remove_gpio(23, true); // MDC
-        EMSESP::system_.remove_gpio(18, true); // MDIO
-        EMSESP::system_.remove_gpio(19, true); // TXD0
-        EMSESP::system_.remove_gpio(22, true); // TXD1
-        EMSESP::system_.remove_gpio(21, true); // TXEN
-        EMSESP::system_.remove_gpio(25, true); // RXD0
-        EMSESP::system_.remove_gpio(26, true); // RXD1
-        EMSESP::system_.remove_gpio(27, true); // CRS
+            if (settings.eth_cs != -1) {
+                EMSESP::system_.remove_gpio(settings.eth_cs, true);
+            }
+            if (settings.eth_irq != -1) {
+                EMSESP::system_.remove_gpio(settings.eth_irq, true);
+            }
+            if (settings.eth_rst != -1) {
+                EMSESP::system_.remove_gpio(settings.eth_rst, true);
+            }
+            if (settings.eth_sck != -1) {
+                EMSESP::system_.remove_gpio(settings.eth_sck, true);
+            }
+            if (settings.eth_miso != -1) {
+                EMSESP::system_.remove_gpio(settings.eth_miso, true);
+            }
+            if (settings.eth_mosi != -1) {
+                EMSESP::system_.remove_gpio(settings.eth_mosi, true);
+            }
+        } else {
+            check_flag(original_settings.eth_power, settings.eth_power, ChangeFlags::RESTART);
+            check_flag(original_settings.eth_clock_mode, settings.eth_clock_mode, ChangeFlags::RESTART);
+            if (settings.eth_power != -1) { // Ethernet Power -1 means disabled
+                EMSESP::system_.remove_gpio(settings.eth_power, true);
+            }
 
-        if (settings.eth_clock_mode < 2) {
-            EMSESP::system_.remove_gpio(0, true); // ETH.clock input
-        } else if (settings.eth_clock_mode == 2) {
-            EMSESP::system_.remove_gpio(16, true); // ETH.clock output
-        } else if (settings.eth_clock_mode == 3) {
-            EMSESP::system_.remove_gpio(17, true); // ETH.clock output
+            // remove the ethernet pins from valid list, regardless of whether the GPIOs are valid or not
+            EMSESP::system_.remove_gpio(23, true); // MDC
+            EMSESP::system_.remove_gpio(18, true); // MDIO
+            EMSESP::system_.remove_gpio(19, true); // TXD0
+            EMSESP::system_.remove_gpio(22, true); // TXD1
+            EMSESP::system_.remove_gpio(21, true); // TXEN
+            EMSESP::system_.remove_gpio(25, true); // RXD0
+            EMSESP::system_.remove_gpio(26, true); // RXD1
+            EMSESP::system_.remove_gpio(27, true); // CRS
+
+            if (settings.eth_clock_mode < 2) {
+                EMSESP::system_.remove_gpio(0, true); // ETH.clock input
+            } else if (settings.eth_clock_mode == 2) {
+                EMSESP::system_.remove_gpio(16, true); // ETH.clock output
+            } else if (settings.eth_clock_mode == 3) {
+                EMSESP::system_.remove_gpio(17, true); // ETH.clock output
+            }
         }
     }
 
@@ -446,6 +509,15 @@ void WebSettingsService::board_profile(AsyncWebServerRequest * request) {
         root["eth_phy_addr"]   = data[7];
         root["eth_clock_mode"] = data[8];
         root["led_type"]       = data[9];
+        if (data.size() > 10) {
+            root["eth_cs"]       = data[10];
+            root["eth_irq"]      = data[11];
+            root["eth_rst"]      = data[12];
+            root["eth_sck"]      = data[13];
+            root["eth_miso"]     = data[14];
+            root["eth_mosi"]     = data[15];
+            root["eth_spi_host"] = data.size() > 16 ? data[16] : 0;
+        }
 
         response->setLength();
         request->send(response);
@@ -558,6 +630,15 @@ void WebSettings::set_board_profile(WebSettings & settings) {
     settings.eth_phy_addr   = data[7]; // Ethernet PHY Address
     settings.eth_clock_mode = data[8]; // Ethernet Clock Mode
     settings.led_type       = data[9]; // LED Type
+    if (data.size() > 10) {
+        settings.eth_cs       = data[10];
+        settings.eth_irq      = data[11];
+        settings.eth_rst      = data[12];
+        settings.eth_sck      = data[13];
+        settings.eth_miso     = data[14];
+        settings.eth_mosi     = data[15];
+        settings.eth_spi_host = data.size() > 16 ? data[16] : 0;
+    }
 }
 
 // returns true if the value was changed

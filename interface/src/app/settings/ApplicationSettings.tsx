@@ -113,7 +113,14 @@ const ApplicationSettings = () => {
       phy_type: response.phy_type,
       eth_power: response.eth_power,
       eth_phy_addr: response.eth_phy_addr,
-      eth_clock_mode: response.eth_clock_mode
+      eth_clock_mode: response.eth_clock_mode,
+      eth_cs: response.eth_cs,
+      eth_irq: response.eth_irq,
+      eth_rst: response.eth_rst,
+      eth_sck: response.eth_sck,
+      eth_miso: response.eth_miso,
+      eth_mosi: response.eth_mosi,
+      eth_spi_host: response.eth_spi_host
     });
   });
 
@@ -787,10 +794,11 @@ const ApplicationSettings = () => {
                   <MenuItem value={1}>LAN8720</MenuItem>
                   <MenuItem value={2}>TLK110</MenuItem>
                   <MenuItem value={3}>RTL8201</MenuItem>
+                  <MenuItem value={4}>W5500 (SPI)</MenuItem>
                 </TextField>
               </Grid>
             </Grid>
-            {data.phy_type !== 0 && (
+            {data.phy_type !== 0 && data.phy_type !== 4 && (
               <Grid container spacing={2} rowSpacing={0}>
                 <Grid>
                   <TextField
@@ -831,6 +839,97 @@ const ApplicationSettings = () => {
                     <MenuItem value={1}>GPIO0_OUT</MenuItem>
                     <MenuItem value={2}>GPIO16_OUT</MenuItem>
                     <MenuItem value={3}>GPIO17_OUT</MenuItem>
+                  </TextField>
+                </Grid>
+              </Grid>
+            )}
+            {data.phy_type === 4 && (
+              <Grid container spacing={2} rowSpacing={0}>
+                <Grid>
+                  <TextField
+                    name="eth_cs"
+                    label={LL.GPIO_OF('W5500 CS')}
+                    fullWidth
+                    variant="outlined"
+                    value={numberValue(data.eth_cs ?? 5)}
+                    type="number"
+                    onChange={updateFormValue}
+                    margin="normal"
+                  />
+                </Grid>
+                <Grid>
+                  <TextField
+                    name="eth_irq"
+                    label={LL.GPIO_OF('W5500 IRQ') + ' (-1=Poll)'}
+                    fullWidth
+                    variant="outlined"
+                    value={numberValue(data.eth_irq ?? -1)}
+                    type="number"
+                    onChange={updateFormValue}
+                    margin="normal"
+                  />
+                </Grid>
+                <Grid>
+                  <TextField
+                    name="eth_rst"
+                    label={LL.GPIO_OF('W5500 RST') + ' (-1=' + LL.DISABLED(1) + ')'}
+                    fullWidth
+                    variant="outlined"
+                    value={numberValue(data.eth_rst ?? -1)}
+                    type="number"
+                    onChange={updateFormValue}
+                    margin="normal"
+                  />
+                </Grid>
+                <Grid>
+                  <TextField
+                    name="eth_sck"
+                    label={LL.GPIO_OF('SPI SCK') + ' (-1=Def)'}
+                    fullWidth
+                    variant="outlined"
+                    value={numberValue(data.eth_sck ?? -1)}
+                    type="number"
+                    onChange={updateFormValue}
+                    margin="normal"
+                  />
+                </Grid>
+                <Grid>
+                  <TextField
+                    name="eth_miso"
+                    label={LL.GPIO_OF('SPI MISO') + ' (-1=Def)'}
+                    fullWidth
+                    variant="outlined"
+                    value={numberValue(data.eth_miso ?? -1)}
+                    type="number"
+                    onChange={updateFormValue}
+                    margin="normal"
+                  />
+                </Grid>
+                <Grid>
+                  <TextField
+                    name="eth_mosi"
+                    label={LL.GPIO_OF('SPI MOSI') + ' (-1=Def)'}
+                    fullWidth
+                    variant="outlined"
+                    value={numberValue(data.eth_mosi ?? -1)}
+                    type="number"
+                    onChange={updateFormValue}
+                    margin="normal"
+                  />
+                </Grid>
+                <Grid>
+                  <TextField
+                    name="eth_spi_host"
+                    label="SPI Host"
+                    value={data.eth_spi_host ?? 0}
+                    fullWidth
+                    variant="outlined"
+                    onChange={updateFormValue}
+                    margin="normal"
+                    select
+                  >
+                    <MenuItem value={0}>SPI2 (HSPI / FSPI)</MenuItem>
+                    <MenuItem value={1}>SPI3 (VSPI)</MenuItem>
                   </TextField>
                 </Grid>
               </Grid>
